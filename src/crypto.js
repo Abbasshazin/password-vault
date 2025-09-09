@@ -1,56 +1,38 @@
-// crypto.js
+// src/crypto.js
+import CryptoJS from "crypto-js";
 
-export async function generateKey(password) {
-  const enc = new TextEncoder();
-  const keyMaterial = await crypto.subtle.importKey(
-    "raw",
-    enc.encode(password),
-    "PBKDF2",
-    false,
-    ["deriveKey"]
-  );
-  return crypto.subtle.deriveKey(
-    {
-      name: "PBKDF2",
-      salt: enc.encode("vault_salt"), // fixed salt for reproducibility
-      iterations: 100000,
-      hash: "SHA-256",
-    },
-    keyMaterial,
-    { name: "AES-GCM", length: 256 },
-    false,
-    ["encrypt", "decrypt"]
-  );
+/**
+ * Derive a 256-bit key from the master password
+ * @param {string} password - User's master password
+ * @returns {string} - SHA256 hash string
+ */
+export function generateKey(password) {
+  return CryptoJS.SHA256(password).toString();
 }
 
-export async function encryptData(data, key) {
-  const enc = new TextEncoder();
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const encrypted = await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv },
-    key,
-    enc.encode(JSON.stringify(data))
-  );
-  const buffer = new Uint8Array(encrypted);
-  const combined = new Uint8Array(iv.length + buffer.length);
-  combined.set(iv);
-  combined.set(buffer, iv.length);
-  return btoa(String.fromCharCode(...combined));
+/**
+ * Encrypt a plain string with AES
+ * @param {string} text - The string to encrypt
+ * @param {string} key - Master key
+ * @returns {string} - Ciphertext
+ */
+export function encryptData(text, key) {
+  return CryptoJS.AES.encrypt(text, key).toString();
 }
 
-export async function decryptData(encoded, key) {
+/**
+ * Decrypt AES encrypted string
+ * @param {string} ciphertext - Encrypted data
+ * @param {string} key - Master key
+ * @returns {string} - Decrypted string
+ */
+export function decryptData(ciphertext, key) {
   try {
-    const combined = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
-    const iv = combined.slice(0, 12);
-    const data = combined.slice(12);
-    const decrypted = await crypto.subtle.decrypt(
-      { name: "AES-GCM", iv },
-      key,
-      data
-    );
-    const dec = new TextDecoder();
-    return JSON.parse(dec.decode(decrypted));
-  } catch {
-    return [];
+    const bytes = CryptoJS.AES.decrypt(ciphertext, key);
+    const decrypted = bytes.toString(CryptoJS.enc.Utf8);
+    return decrypted || "";
+  } catch (err) {
+    console.error("Decryption failed:", err);
+    return "";
   }
 }

@@ -1,15 +1,25 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import LoginScreen from "./LoginScreen";
 import VaultScreen from "./VaultScreen";
 
-function App() {
-  const [key, setKey] = useState(null);
+export default function App() {
+  const [masterKey, setMasterKey] = useState(null);
 
-  return key ? (
-    <VaultScreen cryptoKey={key} />
-  ) : (
-    <LoginScreen onLogin={setKey} />
+  const handleLogin = (key) => {
+    setMasterKey(key);
+  };
+
+  const handleLogout = () => {
+    setMasterKey(null);
+  };
+
+  return (
+    <>
+      {!masterKey ? (
+        <LoginScreen onLogin={handleLogin} />
+      ) : (
+        <VaultScreen masterKey={masterKey} onLogout={handleLogout} />
+      )}
+    </>
   );
 }
-
-export default App;
